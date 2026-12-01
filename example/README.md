@@ -24,6 +24,10 @@ This folder contains a code snippet demonstrating how to use the 1Password Pytho
     ```bash
     export OP_VAULT_ID="<your vault uuid>"
     ```
+4. Optionally, set `OP_ENVIRONMENTS_EXAMPLE` to any non-empty value to also run the Environments walkthrough. The walkthrough creates its own Environment, works with it and its secrets, and then deletes it. Make sure the credentials you run the example with are allowed to create Environments.
+    ```bash
+    export OP_ENVIRONMENTS_EXAMPLE=1
+    ```
 
 ## How to Run
 
