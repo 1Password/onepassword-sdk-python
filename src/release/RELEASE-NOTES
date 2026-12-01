@@ -1,5 +1,9 @@
-# 1Password Python SDK v0.4.2
+# 1Password Python SDK v0.5.0
 
-## FIXED
+## NEW
 
-- **Security patch:** On Linux, the SDK now rejects certificate chains that include the eight compromised eMudhra intermediate CA certificates, and no longer bundles the emSign ECC Root CA - G3. Linux users should upgrade, since updating the system CA store alone doesn't remove this trust. On macOS and Windows, certificate checks are handled by the operating system; install the latest OS updates to receive Apple's and Microsoft's distrust of these certificates.
+- **1Password Environments management:** You can now create, retrieve, list, rename and delete 1Password Environments, and create, retrieve, list, edit and delete their secrets using the SDK.
+
+## DEPRECATED
+
+- **`get_variables`:** `get_variables` and its `GetVariablesResponse` and `EnvironmentVariable` types are deprecated. Use `list_secrets` instead, which accepts an Environment name or ID and returns secrets directly. To include concealed secret values, set `reveal` to `True`.
