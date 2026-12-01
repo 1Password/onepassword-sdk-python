@@ -194,7 +194,7 @@ Make sure to use [secret reference URIs](https://developer.1password.com/docs/cl
 
 ## Environments management
 
-- [x] [Read 1Password Environments](https://developer.1password.com/docs/sdks/environments) (beta)
+- [x] [Manage 1Password Environments](https://developer.1password.com/docs/sdks/environments)
 
 ### Compliance & reporting
 
@@ -211,7 +211,7 @@ Make sure to use [secret reference URIs](https://developer.1password.com/docs/cl
 ## 📖 Learn more
 
 - [Load secrets](https://developer.1password.com/docs/sdks/load-secrets)
-- [Read 1Password Environments (beta)](https://developer.1password.com/docs/sdks/environments)
+- [Manage 1Password Environments](https://developer.1password.com/docs/sdks/environments)
 - [Manage items](https://developer.1password.com/docs/sdks/manage-items)
 - [Manage files](https://developer.1password.com/docs/sdks/files)
 - [Share items](https://developer.1password.com/docs/sdks/share-items)
