@@ -1,11 +1,13 @@
 import asyncio
 import os
+import uuid
 from pathlib import Path
 
 # [developer-docs.sdk.python.sdk-import]-start
 from onepassword import *
 
 # [developer-docs.sdk.python.sdk-import]-end
+from onepassword import CreateEnvironmentSecretInput, EditEnvironmentSecretInput
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives import serialization
 
@@ -197,7 +199,9 @@ async def main():
     # [developer-docs.sdk.python.delete-item]-start
     # Delete an item
     await client.items.delete(created_item.vault_id, updated_item.id)
-    print(f"Item {updated_item.id} successfully deleted from vault {created_item.vault_id}.")
+    print(
+        f"Item {updated_item.id} successfully deleted from vault {created_item.vault_id}."
+    )
     # [developer-docs.sdk.python.delete-item]-end
 
     await showcase_vault_operations(client)
@@ -212,6 +216,9 @@ async def main():
         for variable in environment.variables:
             print(f"{variable.name}: {variable.value} (masked: {variable.masked})")
         # [developer-docs.sdk.python.get-environment-variables]-end
+
+    if os.environ.get("OP_ENVIRONMENTS_EXAMPLE"):
+        await manage_environments(client)
 
 
 async def showcase_vault_operations(client: Client):
@@ -242,7 +249,7 @@ async def showcase_vault_operations(client: Client):
     updated_vault = await client.vaults.update(created_vault.id, update_params)
     print(
         f'Updated vault "{updated_vault.title}" ({updated_vault.id}): '
-        f'{updated_vault.description!r}'
+        f"{updated_vault.description!r}"
     )
     # [developer-docs.sdk.python.update-vault]-end
 
@@ -321,8 +328,7 @@ async def showcase_batch_item_operations(client: Client, vault_id: str):
     item_ids = []
     for res in batchCreateResponse.individual_responses:
         if res.content is not None:
-            print('Created item "{}" ({})'.format(
-                res.content.title, res.content.id))
+            print('Created item "{}" ({})'.format(res.content.title, res.content.id))
             item_ids.append(res.content.id)
         elif res.error is not None:
             print("[Batch create] Something went wrong: {}".format(res.error))
@@ -333,8 +339,7 @@ async def showcase_batch_item_operations(client: Client, vault_id: str):
     batchGetReponse = await client.items.get_all(vault_id, item_ids)
     for res in batchGetReponse.individual_responses:
         if res.content is not None:
-            print('Obtained item "{}" ({})'.format(
-                res.content.title, res.content.id))
+            print('Obtained item "{}" ({})'.format(res.content.title, res.content.id))
         elif res.error is not None:
             print("[Batch get] Something went wrong: {}".format(res.error))
     # [developer-docs.sdk.python.batch-get-items]-end
@@ -633,7 +638,10 @@ def generate_special_item_fields():
         ],
     )
 
-async def showcase_group_permission_operations(client: Client, vault_id: str, group_id: str):
+
+async def showcase_group_permission_operations(
+    client: Client, vault_id: str, group_id: str
+):
     # [developer-docs.sdk.python.grant-group-permissions]-start
     # Grant group permissions in a vault
     await client.vaults.grant_group_permissions(
@@ -655,7 +663,7 @@ async def showcase_group_permission_operations(client: Client, vault_id: str, gr
             GroupVaultAccess(
                 vault_id=vault_id,
                 group_id=group_id,
-                permissions= READ_ITEMS | CREATE_ITEMS | UPDATE_ITEMS,
+                permissions=READ_ITEMS | CREATE_ITEMS | UPDATE_ITEMS,
             )
         ],
     )
@@ -677,6 +685,137 @@ async def showcase_group_permission_operations(client: Client, vault_id: str, gr
     print(group)
     # [developer-docs.sdk.python.get-group]-end
 
+
+async def manage_environments(client: Client):
+    # Use a unique name, so reruns and parallel runs don't collide
+    environment_name = f"Python SDK Staging {uuid.uuid4().hex[:8]}"
+    new_environment_name = f"{environment_name} (US)"
+
+    environment = await create_environment(client, environment_name)
+    deleted = False
+    try:
+        await get_environment(client, environment_name)
+        await list_environments(client)
+        await edit_environment(client, environment_name, new_environment_name)
+        await create_environment_secret(client, new_environment_name)
+        await get_environment_secret(client, new_environment_name)
+        await list_environment_secrets(client, new_environment_name)
+        await edit_environment_secret(client, new_environment_name)
+        await delete_environment_secret(client, new_environment_name)
+        await delete_environment(client, new_environment_name)
+        deleted = True
+    finally:
+        # If a step failed, delete the Environment by its ID
+        if not deleted:
+            await client.environments.delete(environment.id)
+
+
+async def create_environment(client: Client, environment_name: str) -> Environment:
+    # [developer-docs.sdk.python.create-environment]-start
+    # Create an Environment
+    environment = await client.environments.create(environment_name)
+    print(f"Created Environment {environment.name} ({environment.id})")
+    # [developer-docs.sdk.python.create-environment]-end
+    return environment
+
+
+async def get_environment(client: Client, environment_name: str):
+    # [developer-docs.sdk.python.get-environment]-start
+    # Get an Environment by name or ID
+    environment = await client.environments.get(environment_name)
+    print(
+        f"Environment {environment.name} was last updated at {environment.updated_at}"
+    )
+    # [developer-docs.sdk.python.get-environment]-end
+
+
+async def list_environments(client: Client):
+    # [developer-docs.sdk.python.list-environments]-start
+    # List all accessible Environments
+    environments = await client.environments.list()
+    for environment in environments:
+        print(f"{environment.id}: {environment.name}")
+    # [developer-docs.sdk.python.list-environments]-end
+
+
+async def edit_environment(
+    client: Client, environment_name: str, new_environment_name: str
+):
+    # [developer-docs.sdk.python.edit-environment]-start
+    # Edit an Environment's name
+    environment = await client.environments.edit(environment_name, new_environment_name)
+    print(f"Environment name is now {environment.name}")
+    # [developer-docs.sdk.python.edit-environment]-end
+
+
+async def delete_environment(client: Client, environment_name: str):
+    # [developer-docs.sdk.python.delete-environment]-start
+    # Delete an Environment
+    await client.environments.delete(environment_name)
+    # [developer-docs.sdk.python.delete-environment]-end
+
+
+async def create_environment_secret(client: Client, environment_name: str):
+    # [developer-docs.sdk.python.create-environment-secret]-start
+    # Create a secret in an Environment
+    secret = await client.environments.create_secret(
+        environment_name,
+        CreateEnvironmentSecretInput(
+            name="DB_HOST",
+            value="localhost",
+            concealed=False,
+        ),
+    )
+    print(f"Created secret {secret.name}")
+    # [developer-docs.sdk.python.create-environment-secret]-end
+
+
+async def get_environment_secret(client: Client, environment_name: str):
+    # [developer-docs.sdk.python.get-environment-secret]-start
+    # Get a secret from an Environment and reveal its value
+    secret = await client.environments.get_secret(environment_name, "DB_HOST", True)
+    print(f"{secret.name}={secret.value} (concealed: {secret.concealed})")
+    # [developer-docs.sdk.python.get-environment-secret]-end
+
+    # Get it without revealing the value. A concealed secret's value comes back empty.
+    unrevealed_secret = await client.environments.get_secret(
+        environment_name, "DB_HOST", False
+    )
+    print(
+        f"{unrevealed_secret.name}={unrevealed_secret.value} "
+        f"(concealed: {unrevealed_secret.concealed})"
+    )
+
+
+async def list_environment_secrets(client: Client, environment_name: str):
+    # [developer-docs.sdk.python.list-environment-secrets]-start
+    # List the secrets in an Environment and reveal their values
+    secrets = await client.environments.list_secrets(environment_name, True)
+    for secret in secrets:
+        print(f"{secret.name}={secret.value} (concealed: {secret.concealed})")
+    # [developer-docs.sdk.python.list-environment-secrets]-end
+
+
+async def edit_environment_secret(client: Client, environment_name: str):
+    # [developer-docs.sdk.python.edit-environment-secret]-start
+    # Edit a secret in an Environment
+    secret = await client.environments.edit_secret(
+        environment_name,
+        "DB_HOST",
+        EditEnvironmentSecretInput(
+            value="db.internal.example.com",
+            concealed=True,
+        ),
+    )
+    print(f"Updated secret {secret.name}")
+    # [developer-docs.sdk.python.edit-environment-secret]-end
+
+
+async def delete_environment_secret(client: Client, environment_name: str):
+    # [developer-docs.sdk.python.delete-environment-secret]-start
+    # Delete a secret from an Environment
+    await client.environments.delete_secret(environment_name, "DB_HOST")
+    # [developer-docs.sdk.python.delete-environment-secret]-end
 
 
 if __name__ == "__main__":

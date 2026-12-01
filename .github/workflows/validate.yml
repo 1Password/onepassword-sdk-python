@@ -42,7 +42,7 @@ jobs:
           pip install pytest &&
           pip install pytest-asyncio &&
           pip install pydantic &&
-          python -m pytest src/onepassword/test_client.py
+          python -m pytest src/onepassword/test_client.py src/onepassword/test_types.py
       - name: Example Test
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.9'
         env:
@@ -118,7 +118,7 @@ jobs:
         pip install pytest &&
         pip install pytest-asyncio &&
         pip install pydantic &&
-        python -m pytest src/onepassword/test_client.py
+        python -m pytest src/onepassword/test_client.py src/onepassword/test_types.py
 
     - name: Example Test
       if: matrix.os == 'ubuntu-latest'

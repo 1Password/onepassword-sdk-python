@@ -34,9 +34,24 @@ def serialize_datetime_data(utc_time: datetime) -> str:
 def parse_rfc3339(date_str: str) -> datetime:
     date_formats = ["%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%M:%S.%fZ"]
 
+    # RFC 3339 allows any number of fractional-second digits, but %f takes at most
+    # six: truncate a longer fraction (e.g. nanoseconds) to microseconds.
+    value = date_str
+    if isinstance(date_str, str):
+        whole, dot, fraction = date_str.partition(".")
+        digits = fraction[:-1]
+        if (
+            dot
+            and fraction.endswith("Z")
+            and len(digits) > 6
+            and digits.isascii()
+            and digits.isdigit()
+        ):
+            value = f"{whole}.{digits[:6]}Z"
+
     for fmt in date_formats:
         try:
-            return datetime.strptime(date_str, fmt)
+            return datetime.strptime(value, fmt)
         except ValueError:
             continue
 
@@ -73,6 +88,25 @@ class AddressFieldDetails(BaseModel):
     """
 
 
+class CreateEnvironmentSecretInput(BaseModel):
+    """
+    A new secret for a 1Password Environment.
+    """
+
+    name: str
+    """
+    The secret's name. The name must match `[a-zA-Z_][a-zA-Z0-9_]*`.
+    """
+    value: Optional[str] = Field(default=None)
+    """
+    The secret's value.
+    """
+    concealed: Optional[bool] = Field(default=None)
+    """
+    Whether the secret's value is concealed. Defaults to `true`.
+    """
+
+
 class DocumentCreateParams(BaseModel):
     name: str
     """
@@ -88,9 +122,87 @@ class DocumentCreateParams(BaseModel):
     """
 
 
+class EditEnvironmentSecretInput(BaseModel):
+    """
+    Changes to make to a secret in a 1Password Environment. Anything not set
+    is left unchanged.
+    """
+
+    name: Optional[str] = Field(default=None)
+    """
+    The secret's new name. The name must match `[a-zA-Z_][a-zA-Z0-9_]*`.
+    """
+    value: Optional[str] = Field(default=None)
+    """
+    The secret's new value.
+    """
+    concealed: Optional[bool] = Field(default=None)
+    """
+    Whether the secret's value is concealed.
+    """
+
+
+class Environment(BaseModel):
+    """
+    A 1Password Environment.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str
+    """
+    The Environment's UUID.
+    """
+    name: str
+    """
+    The Environment's name.
+    """
+    content_version: int = Field(alias="contentVersion")
+    """
+    The content version number
+    """
+    created_at: Annotated[
+        datetime,
+        BeforeValidator(parse_rfc3339),
+        PlainSerializer(serialize_datetime_data),
+    ] = Field(alias="createdAt")
+    """
+    The UTC date and time the environment was created
+    """
+    updated_at: Annotated[
+        datetime,
+        BeforeValidator(parse_rfc3339),
+        PlainSerializer(serialize_datetime_data),
+    ] = Field(alias="updatedAt")
+    """
+    The UTC date and time the environment was last updated
+    """
+
+
+class EnvironmentSecret(BaseModel):
+    """
+    A single secret from a 1Password Environment.
+    """
+
+    name: str
+    """
+    The secret's name.
+    """
+    value: str
+    """
+    The secret's value.
+    """
+    concealed: bool
+    """
+    Whether the secret's value is concealed.
+    """
+
+
 class EnvironmentVariable(BaseModel):
     """
-    Represents an environment variable (name:value pair) and its masked state
+    One environment variable resolved by the credential broker.
+
+    Used by the Environments API (`GetVariablesResponse`).
     """
 
     name: str
@@ -234,6 +346,7 @@ class GroupState(str, Enum):
 class VaultAccessorType(str, Enum):
     USER = "user"
     GROUP = "group"
+    BROKER = "broker"
 
 
 class VaultAccess(BaseModel):
@@ -1329,7 +1442,7 @@ class Vault(BaseModel):
     """
     attribute_version: int = Field(alias="attributeVersion")
     """
-    The attribute version number of the vault. It gets incremented whenever vault presentation information changes, such as its title or icon.
+    The attribute version number of the vault. It gets incremented whenever vault presentation information changes, such as its name or icon.
     """
     access: Optional[List[VaultAccess]] = Field(default=None)
     """
@@ -1395,7 +1508,7 @@ class VaultOverview(BaseModel):
     """
     attribute_version: int = Field(alias="attributeVersion")
     """
-    The attribute version number of the vault. It gets incremented whenever vault presentation information changes, such as its title or icon.
+    The attribute version number of the vault. It gets incremented whenever vault presentation information changes, such as its name or icon.
     """
     created_at: Annotated[
         datetime,
