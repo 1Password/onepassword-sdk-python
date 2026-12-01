@@ -34,9 +34,24 @@ def serialize_datetime_data(utc_time: datetime) -> str:
 def parse_rfc3339(date_str: str) -> datetime:
     date_formats = ["%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%M:%S.%fZ"]
 
+    # RFC 3339 allows any number of fractional-second digits, but %f takes at most
+    # six: truncate a longer fraction (e.g. nanoseconds) to microseconds.
+    value = date_str
+    if isinstance(date_str, str):
+        whole, dot, fraction = date_str.partition(".")
+        digits = fraction[:-1]
+        if (
+            dot
+            and fraction.endswith("Z")
+            and len(digits) > 6
+            and digits.isascii()
+            and digits.isdigit()
+        ):
+            value = f"{whole}.{digits[:6]}Z"
+
     for fmt in date_formats:
         try:
-            return datetime.strptime(date_str, fmt)
+            return datetime.strptime(value, fmt)
         except ValueError:
             continue
 
