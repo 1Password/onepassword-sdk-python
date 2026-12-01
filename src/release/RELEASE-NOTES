@@ -2,7 +2,7 @@
 
 ## NEW
 
-- **1Password Environments management:** You can now create, retrieve, list, rename and delete 1Password Environments, and create, retrieve, list, edit and delete their secrets using the SDK.
+- **1Password Environments management:** You can now create, get, list, edit and delete 1Password Environments and their secrets using the SDK.
 
 ## DEPRECATED
 
