@@ -7,6 +7,26 @@ output_version_file="version.py"
 # The list of python verisons the SDKs release for
 python_versions=("$@")
 
+# Locally, the script switches between Python versions with pyenv. In CI (USE_PYENV=false),
+# it calls pythonX.Y from PATH instead, as installed by actions/setup-python.
+use_pyenv="${USE_PYENV:-true}"
+current_python=""
+
+select_python() {
+    current_python=$1
+    if [[ "$use_pyenv" == "true" ]]; then
+        pyenv local "$current_python"
+    fi
+}
+
+run_python() {
+    if [[ "$use_pyenv" == "true" ]]; then
+        pyenv exec python3 "$@"
+    else
+        "python${current_python}" "$@"
+    fi
+}
+
 # Minimum glibc version we support
 glibc_version=2-32
 
@@ -48,10 +68,11 @@ build_wheels() {
         Darwin)
             macos_version=
             # Min MacOS version for Python 3.13+ is 10.13
-            python_version=$(pyenv exec python3 --version 2>&1)
+            local interpreter_version
+            interpreter_version=$(run_python --version 2>&1)
 
             if [[ "$machine_platform" == "x86_64" ]]; then
-                if [[ "$python_version" == "Python 3.13"* ]]; then
+                if [[ "$interpreter_version" == "Python 3.13"* ]]; then
                 macos_version="10.13"
             else
                 macos_version=$macOS_version_x86_64
@@ -74,7 +95,7 @@ build_wheels() {
             ;;
     esac
 
-    pyenv exec python3 -m build --wheel
+    run_python -m build --wheel
     rm -rf build
 }
 
@@ -83,7 +104,7 @@ enforce_latest_code
 
 # Acquire the wheels for different OS
 for python_version in "${python_versions[@]}"; do
-    pyenv local $python_version
+    select_python "$python_version"
     build_wheels Darwin x86_64
     build_wheels Darwin arm64
     build_wheels Linux x86_64
@@ -92,4 +113,4 @@ for python_version in "${python_versions[@]}"; do
 done
 
 # Build Source as well incase wheels fails, pypi can install this as backup (standard practice)
-pyenv exec python3 -m build --sdist
+run_python -m build --sdist
