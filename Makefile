@@ -9,6 +9,10 @@ prep-release:
 build-wheels:
 	src/release/scripts/build-wheels.sh $(PYTHON_VERSIONS)
 
+# Used by .github/workflows/publish-pypi.yml so CI builds the same Python versions as a local release.
+print-python-versions:
+	@echo $(PYTHON_VERSIONS)
+
 release/install-dependencies:
 # Install latest version of pyenv if not already installed
 	brew install pyenv

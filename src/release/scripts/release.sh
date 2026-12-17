@@ -1,6 +1,10 @@
 #!/bin/bash
 
-# Helper script to release the Python SDK
+# Helper script to release the Python SDK from a maintainer's machine.
+#
+# This is the fallback path. Releases are normally published by the "Publish to PyPI
+# (trusted publishing)" workflow (.github/workflows/publish-pypi.yml), which also creates
+# the tag and GitHub release. Don't run this script for a release that workflow published.
 
 set -e
 
