@@ -130,14 +130,14 @@ class DesktopCore:
 
 ERR_CHANNEL_CLOSED = (
     "desktop app connection channel is closed. "
-    "Make sure Settings > Developer > Integrate with other apps is enabled, "
+    "Make sure Settings > Developer > Integrate with 1Password SDKs is enabled, "
     "or contact 1Password support"
 )
 
 ERR_CONNECTION_DROPPED = (
     "connection was unexpectedly dropped by the desktop app. "
     "Make sure the desktop app is running and Settings > Developer > "
-    "Integrate with other apps is enabled, or contact 1Password support"
+    "Integrate with 1Password SDKs is enabled, or contact 1Password support"
 )
 
 ERR_INTERNAL_FMT = (
